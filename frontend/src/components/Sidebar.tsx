@@ -118,7 +118,7 @@ function SidebarContent({ user, logout, menuItems }: any) {
         <h1 className="text-xl font-bold text-white">韩姐海鲜</h1>
       </div>
 
-      <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+      <nav className="px-3 py-3 space-y-1 overflow-y-auto">
         {menuItems.map((item: any) => (
           <NavLink
             key={item.path}
@@ -135,7 +135,7 @@ function SidebarContent({ user, logout, menuItems }: any) {
         ))}
       </nav>
 
-      <div className="p-4 border-t border-gray-200">
+      <div className="mt-auto px-3 py-3 border-t border-gray-200">
         <div className="flex items-center justify-between">
           <div className="flex items-center">
             <div className="flex-shrink-0">
