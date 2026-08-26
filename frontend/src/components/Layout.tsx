@@ -25,7 +25,7 @@ export default function Layout() {
       <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
       {/* Main content */}
-      <div className="lg:pl-64">
+      <div className="lg:pl-52">
         <Header onMenuClick={() => setSidebarOpen(true)} />
         <main className="p-4 lg:p-8 pb-24 lg:pb-8">
           <div className="glass-card p-4 lg:p-6">

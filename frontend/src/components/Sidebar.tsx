@@ -21,13 +21,13 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   return (
     <>
       {/* Desktop sidebar */}
-      <aside className="hidden lg:flex fixed inset-y-0 left-0 z-40 w-64 bg-white/90 backdrop-blur-lg border-r border-gray-200 shadow-xl">
+      <aside className="hidden lg:flex fixed inset-y-0 left-0 z-40 w-52 bg-white/90 backdrop-blur-lg border-r border-gray-200 shadow-xl">
         <SidebarContent user={user} logout={logout} menuItems={menuItems} />
       </aside>
 
       {/* Mobile sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 bg-white/95 backdrop-blur-lg border-r border-gray-200 shadow-2xl transform transition-transform duration-300 lg:hidden ${
+        className={`fixed inset-y-0 left-0 z-50 w-52 bg-white/95 backdrop-blur-lg border-r border-gray-200 shadow-2xl transform transition-transform duration-300 lg:hidden ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
