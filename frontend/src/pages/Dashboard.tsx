@@ -102,7 +102,7 @@ export default function Dashboard() {
   return (
     <div>
       <div className="mb-6">
-        <h1 className="text-2xl lg:text-3xl font-bold gradient-text mb-1">仪表盘</h1>
+        <h1 className="text-2xl lg:text-3xl font-bold gradient-text mb-1">总览看板</h1>
         <p className="text-sm lg:text-base text-gray-600">欢迎使用韩姐海鲜餐饮管理平台</p>
       </div>
 
