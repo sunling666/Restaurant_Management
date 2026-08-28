@@ -35,7 +35,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       >
         <div className="flex flex-col h-full">
           <div className="flex items-center justify-between h-16 px-3 bg-gradient-to-r from-teal-500 to-ocean-500">
-            <h1 className="text-base font-bold text-white text-center flex-1">韩姐海鲜餐饮管理平台</h1>
+            <h1 className="text-base font-bold text-white text-center flex-1">韩姐海鲜</h1>
             <button
               onClick={onClose}
               className="text-white hover:text-teal-100 transition-colors"
