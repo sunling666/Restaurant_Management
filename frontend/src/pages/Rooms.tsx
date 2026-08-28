@@ -204,8 +204,8 @@ export default function Rooms() {
       </div>
 
       {isModalOpen && (
-        <div className="fixed inset-0 flex items-center justify-center p-4 z-50">
-          <div className="glass-card p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+        <div className="flex justify-center items-start pt-8 pb-8">
+          <div className="glass-card p-6 w-full max-w-md">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-2xl font-bold gradient-text">
                 {editingRoom ? '编辑包间' : '添加包间'}
@@ -247,17 +247,21 @@ export default function Rooms() {
                   rows={3}
                 />
               </div>
-              <div className="flex items-center">
-                <input
-                  type="checkbox"
-                  id="isAvailable"
-                  checked={formData.isAvailable}
-                  onChange={(e) => setFormData({ ...formData, isAvailable: e.target.checked })}
-                  className="h-4 w-4 text-ocean-600 focus:ring-ocean-500 border-gray-300 rounded"
-                />
-                <label htmlFor="isAvailable" className="ml-2 text-sm text-gray-700">
-                  可用
-                </label>
+              <div className="flex items-center justify-between">
+                <label className="text-sm font-medium text-gray-700">可用</label>
+                <button
+                  type="button"
+                  onClick={() => setFormData({ ...formData, isAvailable: !formData.isAvailable })}
+                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                    formData.isAvailable ? 'bg-ocean-600' : 'bg-gray-200'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                      formData.isAvailable ? 'translate-x-6' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
               </div>
               <div className="flex justify-end space-x-3 pt-4">
                 <button
