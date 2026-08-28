@@ -204,9 +204,9 @@ export default function Rooms() {
       </div>
 
       {isModalOpen && (
-        <div className="flex justify-center items-start pt-8 pb-8">
-          <div className="glass-card p-6 w-full max-w-md">
-            <div className="flex items-center justify-between mb-4">
+        <div className="fixed inset-0 flex items-center justify-center p-4 z-50">
+          <div className="glass-card p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+            <div className="flex justify-between items-center mb-4">
               <h2 className="text-2xl font-bold gradient-text">
                 {editingRoom ? '编辑包间' : '添加包间'}
               </h2>
