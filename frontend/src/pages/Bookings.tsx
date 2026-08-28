@@ -266,8 +266,9 @@ export default function Bookings() {
       </div>
 
       {isModalOpen && (
-        <div className="fixed inset-0 flex items-center justify-center p-4 z-50">
-          <div className="glass-card p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 flex items-center justify-center z-50">
+          <div className="w-full lg:pl-56 p-4">
+            <div className="glass-card p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-4">
               <h2 className="text-2xl font-bold gradient-text">{editingBooking ? '编辑预定' : '新建预定'}</h2>
               <button onClick={() => setIsModalOpen(false)} className="text-gray-400 hover:text-gray-600">
