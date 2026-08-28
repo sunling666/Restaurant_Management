@@ -117,7 +117,7 @@ function SidebarContent({ user, logout, menuItems }: any) {
   return (
     <div className="flex flex-col h-full">
       <div className="flex items-center justify-center h-16 px-3 bg-gradient-to-r from-ocean-600 to-ocean-500">
-        <h1 className="text-xl font-bold text-white text-center">韩姐海鲜餐饮管理平台</h1>
+        <h1 className="text-xl font-bold text-white text-center">韩姐海鲜</h1>
       </div>
 
       <nav className="px-3 py-3 space-y-1">
