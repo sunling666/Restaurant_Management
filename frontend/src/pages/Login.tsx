@@ -43,8 +43,8 @@ export default function Login() {
         <div className="glass-card-login p-10 shadow-2xl border-2 border-white/30 backdrop-blur-xl">
           {/* 系统名称 */}
           <div className="text-center mb-10">
-            <h1 className="text-5xl font-bold text-ocean-900 mb-3 tracking-wide">
-              韩姐海鲜
+            <h1 className="text-4xl font-bold text-ocean-900 mb-3 tracking-wide text-center">
+              韩姐海鲜餐饮管理平台
             </h1>
           </div>
 
