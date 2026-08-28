@@ -22,7 +22,9 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     <>
       {/* Desktop sidebar */}
       <aside className="hidden lg:flex fixed inset-y-0 left-0 z-40 w-56 bg-white/90 backdrop-blur-lg border-r border-gray-200 shadow-xl">
-        <SidebarContent user={user} logout={logout} menuItems={menuItems} />
+        <div className="flex flex-col h-full w-full">
+          <SidebarContent user={user} logout={logout} menuItems={menuItems} />
+        </div>
       </aside>
 
       {/* Mobile sidebar */}
