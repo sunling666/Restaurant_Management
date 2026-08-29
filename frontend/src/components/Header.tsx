@@ -6,10 +6,10 @@ interface HeaderProps {
 }
 
 export default function Header({ onMenuClick }: HeaderProps) {
-  const { user } = useAuth()
+  const { user: _user } = useAuth()
 
   return (
-    <header className="glass-nav sticky top-0 z-30">
+    <header className="sticky top-0 z-30 bg-white border-b border-gray-200">
       <div className="px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-14 lg:h-16">
           <div className="flex items-center">
@@ -19,7 +19,7 @@ export default function Header({ onMenuClick }: HeaderProps) {
             >
               <Menu className="w-6 h-6" />
             </button>
-            <h2 className="text-base lg:text-xl font-semibold gradient-text truncate">
+            <h2 className="text-base lg:text-xl font-semibold text-gray-900 truncate">
             </h2>
           </div>
           <div className="hidden sm:flex items-center text-sm text-gray-600">
