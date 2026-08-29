@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
-import { Plus, Edit, Trash2, X, Check } from 'lucide-react'
+import { Plus, Edit, Trash2, X, Check, ChevronLeft, ChevronRight } from 'lucide-react'
 import api from '../services/api'
 import toast from 'react-hot-toast'
 
@@ -21,6 +21,9 @@ const ROOM_TYPES = [
 
 export default function Rooms() {
   const [rooms, setRooms] = useState<Room[]>([])
+  const [total, setTotal] = useState(0)
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(20)
   const [isLoading, setIsLoading] = useState(true)
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingRoom, setEditingRoom] = useState<Room | null>(null)
@@ -34,23 +37,15 @@ export default function Rooms() {
 
   useEffect(() => {
     fetchRooms()
-  }, [])
+  }, [page, pageSize])
 
-  useEffect(() => {
-    if (isModalOpen) {
-      document.body.style.overflow = 'hidden'
-    } else {
-      document.body.style.overflow = ''
-    }
-    return () => {
-      document.body.style.overflow = ''
-    }
-  }, [isModalOpen])
+  const totalPages = Math.ceil(total / pageSize)
 
   const fetchRooms = async () => {
     try {
-      const response = await api.get('/rooms')
-      setRooms(response.data)
+      const response = await api.get('/rooms', { params: { page, pageSize } })
+      setRooms(response.data.data)
+      setTotal(response.data.total)
     } catch (error) {
       toast.error('获取包间列表失败')
     } finally {
@@ -115,8 +110,8 @@ export default function Rooms() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-ocean-600"></div>
+      <div className="flex items-center justify-center bg-white min-h-screen">
+        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-ocean-600"></div>
       </div>
     )
   }
@@ -136,7 +131,7 @@ export default function Rooms() {
 
       {/* Card grid for all screen sizes */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6">
-        {rooms.map((room) => (
+        {(rooms || []).map((room) => (
           <div key={room.id} className="glass-card-light p-4 lg:p-5 flex flex-col">
             <div className="flex items-start justify-between mb-3">
               <div>
@@ -182,6 +177,41 @@ export default function Rooms() {
           </div>
         ))}
       </div>
+
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between mt-6">
+          <div className="flex items-center gap-3 text-sm text-gray-600">
+            <span>共 {total} 条，第 {page} / {totalPages} 页</span>
+            <select
+              value={pageSize}
+              onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
+              className="rounded-md border-gray-300 bg-white shadow-sm focus:border-ocean-500 focus:ring-ocean-500 text-sm py-1 px-2"
+            >
+              <option value="5">5条/页</option>
+              <option value="10">10条/页</option>
+              <option value="20">20条/页</option>
+            </select>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setPage(p => Math.max(1, p - 1))}
+              disabled={page === 1}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-gray-300 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <ChevronLeft className="w-4 h-4" />
+              上一页
+            </button>
+            <button
+              onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+              disabled={page === totalPages}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-gray-300 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              下一页
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {isModalOpen && createPortal(
         <div className="fixed inset-0 flex items-center justify-center z-50 p-4" data-testid="room-modal">

@@ -33,7 +33,7 @@ describe('Rooms API', () => {
         .set(authHeader())
 
       expect(response.status).toBe(200)
-      expect(response.body).toEqual([])
+      expect(response.body.data).toEqual([])
     })
 
     it('should return list of rooms', async () => {
@@ -52,9 +52,9 @@ describe('Rooms API', () => {
         .set(authHeader())
 
       expect(response.status).toBe(200)
-      expect(response.body).toHaveLength(1)
-      expect(response.body[0].name).toBe('Room A')
-      expect(response.body[0].type).toBe('small')
+      expect(response.body.data).toHaveLength(1)
+      expect(response.body.data[0].name).toBe('Room A')
+      expect(response.body.data[0].type).toBe('small')
     })
 
     it('should return 401 without auth token', async () => {

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { Plus, Edit, ScrollText, UserCheck, XCircle, CheckCircle, RefreshCw } from 'lucide-react'
+import { Plus, Edit, ScrollText, UserCheck, XCircle, CheckCircle, RefreshCw, ArrowUpDown, ArrowUp, ArrowDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import api from '../services/api'
 import toast from 'react-hot-toast'
 import BookingModal from '../components/BookingModal'
@@ -8,6 +8,9 @@ import { Room, Booking } from '../types'
 
 export default function Bookings() {
   const [bookings, setBookings] = useState<Booking[]>([])
+  const [total, setTotal] = useState(0)
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(20)
   const [isLoading, setIsLoading] = useState(true)
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingBooking, setEditingBooking] = useState<Booking | null>(null)
@@ -21,8 +24,12 @@ export default function Bookings() {
     status: '',
     search: '',
   })
+  const [sortBy, setSortBy] = useState<string>('createdAt')
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc')
   const dateInputRef = useRef<HTMLInputElement>(null)
   const debounceTimerRef = useRef<number | null>(null)
+
+  const totalPages = Math.ceil(total / pageSize)
 
   const fetchData = async (currentFilters: typeof filters) => {
     try {
@@ -32,13 +39,18 @@ export default function Bookings() {
       if (currentFilters.date) params.append('date', currentFilters.date)
       if (currentFilters.status) params.append('status', currentFilters.status)
       if (currentFilters.search) params.append('search', currentFilters.search)
+      params.append('sortBy', sortBy)
+      params.append('sortOrder', sortOrder)
+      params.append('page', String(page))
+      params.append('pageSize', String(pageSize))
 
       const [bookingsRes, roomsRes] = await Promise.all([
         api.get(`/bookings?${params.toString()}`),
         api.get('/rooms'),
       ])
-      setBookings(bookingsRes.data)
-      setRooms(roomsRes.data)
+      setBookings(bookingsRes.data.data)
+      setTotal(bookingsRes.data.total)
+      setRooms(Array.isArray(roomsRes.data) ? roomsRes.data : (roomsRes.data?.data || []))
     } catch (error) {
       toast.error('获取数据失败')
     } finally {
@@ -46,14 +58,35 @@ export default function Bookings() {
     }
   }
 
+  const handleSortChange = (field: string) => {
+    if (sortBy === field) {
+      setSortOrder(prev => prev === 'asc' ? 'desc' : 'asc')
+    } else {
+      setSortBy(field)
+      setSortOrder('desc')
+    }
+    setPage(1)
+    fetchData(filters)
+  }
+
+  const getSortIcon = (field: string) => {
+    if (sortBy !== field) {
+      return <ArrowUpDown className="w-3.5 h-3.5 ml-1 text-gray-400" />
+    }
+    return sortOrder === 'asc' 
+      ? <ArrowUp className="w-3.5 h-3.5 ml-1 text-ocean-600" />
+      : <ArrowDown className="w-3.5 h-3.5 ml-1 text-ocean-600" />
+  }
+
   useEffect(() => {
     fetchData(filters)
-  }, [])
+  }, [page, pageSize])
 
   const handleFilterChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target
     const next = { ...filters, [name]: value }
     setFilters(next)
+    setPage(1)
 
     if (name === 'search') {
       if (debounceTimerRef.current) {
@@ -136,8 +169,8 @@ export default function Bookings() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-ocean-600"></div>
+      <div className="flex items-center justify-center bg-white min-h-screen">
+        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-ocean-600"></div>
       </div>
     )
   }
@@ -217,7 +250,7 @@ export default function Bookings() {
               value={filters.search}
               onChange={handleFilterChange}
               placeholder="搜索客户或备注"
-              className="w-full rounded-md border-gray-300 shadow-sm focus:border-ocean-500 focus:ring-ocean-500 text-sm py-1.5 px-2"
+              className="w-full rounded-md border-gray-300 bg-white shadow-sm focus:border-ocean-500 focus:ring-ocean-500 text-sm py-1.5 px-2"
             />
           </div>
         </div>
@@ -229,7 +262,18 @@ export default function Bookings() {
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gradient-to-r from-ocean-50 to-ocean-100">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">预定时间</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">
+                  <button onClick={() => handleSortChange('createdAt')} className="inline-flex items-center">
+                    创建时间
+                    {getSortIcon('createdAt')}
+                  </button>
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">
+                  <button onClick={() => handleSortChange('date')} className="inline-flex items-center">
+                    预定时间
+                    {getSortIcon('date')}
+                  </button>
+                </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">包间</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">客户</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">手机号</th>
@@ -240,10 +284,23 @@ export default function Bookings() {
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
-              {bookings.map((booking) => (
+              {(bookings || []).map((booking) => (
                 <tr key={booking.id} className="hover:bg-gray-50 transition-colors">
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                    {booking.date} {booking.startTime}
+                    {new Date(booking.createdAt).toLocaleString('zh-CN', {
+                      year: 'numeric',
+                      month: '2-digit',
+                      day: '2-digit',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                      hour12: false,
+                    })}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    {new Date(booking.date).toLocaleDateString('zh-CN', {
+                      month: '2-digit',
+                      day: '2-digit',
+                    })} {booking.startTime}-{booking.endTime}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {booking.room.name}
@@ -337,11 +394,22 @@ export default function Bookings() {
 
       {/* Mobile cards */}
       <div className="md:hidden space-y-3">
-        {bookings.map((booking) => (
+        {(bookings || []).map((booking) => (
           <div key={booking.id} className="glass-card-light p-4">
             <div className="flex justify-between items-start mb-2">
               <div>
-                <h3 className="font-semibold text-gray-900 text-base">预定时间：{booking.date} {booking.startTime}</h3>
+                <h3 className="font-semibold text-gray-900 text-base">预定时间：{new Date(booking.date).toLocaleDateString('zh-CN', {
+                  month: '2-digit',
+                  day: '2-digit',
+                })} {booking.startTime}-{booking.endTime}</h3>
+                <p className="text-xs text-gray-500 mt-0.5">创建时间：{new Date(booking.createdAt).toLocaleString('zh-CN', {
+                  year: 'numeric',
+                  month: '2-digit',
+                  day: '2-digit',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                  hour12: false,
+                })}</p>
                 <p className="text-xs text-gray-500 mt-0.5">{booking.room.name} · {booking.customer.name} · {booking.customer.phone}</p>
               </div>
               <div className="flex items-center gap-2">
@@ -418,6 +486,41 @@ export default function Bookings() {
         ))}
       </div>
 
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between mt-6">
+          <div className="flex items-center gap-3 text-sm text-gray-600">
+            <span>共 {total} 条，第 {page} / {totalPages} 页</span>
+            <select
+              value={pageSize}
+              onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
+              className="rounded-md border-gray-300 bg-white shadow-sm focus:border-ocean-500 focus:ring-ocean-500 text-sm py-1 px-2"
+            >
+              <option value="5">5条/页</option>
+              <option value="10">10条/页</option>
+              <option value="20">20条/页</option>
+            </select>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setPage(p => Math.max(1, p - 1))}
+              disabled={page === 1}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-gray-300 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <ChevronLeft className="w-4 h-4" />
+              上一页
+            </button>
+            <button
+              onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+              disabled={page === totalPages}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-gray-300 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              下一页
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
       <BookingModal
         isOpen={isModalOpen}
         onClose={() => {
@@ -425,7 +528,10 @@ export default function Bookings() {
           setModalMode('create')
           setEditingBooking(null)
         }}
-        onSuccess={() => fetchData(filters)}
+        onSuccess={() => {
+          setIsModalOpen(false)
+          fetchData(filters)
+        }}
         booking={editingBooking}
         mode={modalMode}
       />

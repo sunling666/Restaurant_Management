@@ -113,7 +113,7 @@ export default function Dashboard() {
         api.get('/bookings'),
       ])
       setStats(statsRes.data)
-      setBookings(bookingsRes.data)
+      setBookings(Array.isArray(bookingsRes.data) ? bookingsRes.data : (bookingsRes.data?.data || []))
     } catch (error) {
       console.error('Failed to fetch data:', error)
     } finally {
@@ -130,7 +130,7 @@ export default function Dashboard() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-64">
+      <div className="flex items-center justify-center bg-white min-h-screen">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-ocean-600"></div>
       </div>
     )

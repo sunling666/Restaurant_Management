@@ -1,5 +1,5 @@
 import { describe, it, expect, jest, beforeEach } from '@jest/globals'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import Bookings from '../Bookings'
 import api from '../../services/api'
@@ -85,8 +85,8 @@ describe('Bookings', () => {
     api.get.mockImplementation((url: string) => {
       if (url === '/rooms') return Promise.resolve({ data: mockRooms })
       if (url === '/customers') return Promise.resolve({ data: mockCustomers })
-      if (url.includes('/bookings')) return Promise.resolve({ data: mockBookings })
-      return Promise.resolve({ data: [] })
+      if (url.includes('/bookings')) return Promise.resolve({ data: { data: mockBookings, total: 2, page: 1, pageSize: 10 } })
+      return Promise.resolve({ data: { data: [], total: 0, page: 1, pageSize: 10 } })
     })
   }
 
@@ -178,8 +178,8 @@ describe('Bookings', () => {
     api.get.mockImplementation((url: string) => {
       if (url === '/rooms') return Promise.resolve({ data: mockRooms })
       if (url === '/customers') return Promise.resolve({ data: mockCustomers })
-      if (url.includes('/bookings')) return Promise.resolve({ data: bookingsWithEmptyNotes })
-      return Promise.resolve({ data: [] })
+      if (url.includes('/bookings')) return Promise.resolve({ data: { data: bookingsWithEmptyNotes, total: 1, page: 1, pageSize: 10 } })
+      return Promise.resolve({ data: { data: [], total: 0, page: 1, pageSize: 10 } })
     })
 
     render(<Bookings />)

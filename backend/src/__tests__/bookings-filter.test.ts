@@ -52,38 +52,38 @@ describe('Bookings filter API', () => {
   it('should return all bookings without filters', async () => {
     const res = await request(app).get('/api/bookings').set(authHeader())
     expect(res.status).toBe(200)
-    expect(Array.isArray(res.body)).toBe(true)
-    expect(res.body.length).toBeGreaterThanOrEqual(1)
+    expect(Array.isArray(res.body.data)).toBe(true)
+    expect(res.body.data.length).toBeGreaterThanOrEqual(1)
   })
 
   it('should filter by roomId', async () => {
     const res = await request(app).get('/api/bookings').query({ roomId }).set(authHeader())
     expect(res.status).toBe(200)
-    expect(res.body.every((b: any) => b.roomId === roomId)).toBe(true)
+    expect(res.body.data.every((b: any) => b.roomId === roomId)).toBe(true)
   })
 
   it('should filter by date', async () => {
     const res = await request(app).get('/api/bookings').query({ date: '2026-08-29' }).set(authHeader())
     expect(res.status).toBe(200)
-    expect(res.body.every((b: any) => b.date === '2026-08-29')).toBe(true)
+    expect(res.body.data.every((b: any) => b.date === '2026-08-29')).toBe(true)
   })
 
   it('should filter by status', async () => {
     const res = await request(app).get('/api/bookings').query({ status: 'pending' }).set(authHeader())
     expect(res.status).toBe(200)
-    expect(res.body.every((b: any) => b.status === 'pending')).toBe(true)
+    expect(res.body.data.every((b: any) => b.status === 'pending')).toBe(true)
   })
 
   it('should search by customer name', async () => {
     const res = await request(app).get('/api/bookings').query({ search: '测试客户' }).set(authHeader())
     expect(res.status).toBe(200)
-    expect(res.body.some((b: any) => b.customer.name === '测试客户')).toBe(true)
+    expect(res.body.data.some((b: any) => b.customer.name === '测试客户')).toBe(true)
   })
 
   it('should combine multiple filters', async () => {
     const res = await request(app).get('/api/bookings').query({ roomId, date: '2026-08-29', status: 'pending' }).set(authHeader())
     expect(res.status).toBe(200)
-    expect(res.body.length).toBeGreaterThanOrEqual(1)
-    expect(res.body.every((b: any) => b.roomId === roomId && b.date === '2026-08-29' && b.status === 'pending')).toBe(true)
+    expect(res.body.data.length).toBeGreaterThanOrEqual(1)
+    expect(res.body.data.every((b: any) => b.roomId === roomId && b.date === '2026-08-29' && b.status === 'pending')).toBe(true)
   })
 })

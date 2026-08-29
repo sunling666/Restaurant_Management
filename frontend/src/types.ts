@@ -22,6 +22,7 @@ export interface Booking {
   guestCount: number
   status: 'pending' | 'dining' | 'completed' | 'cancelled'
   notes?: string
+  createdAt: string
   room: Room
   customer: Customer
 }

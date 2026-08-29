@@ -57,16 +57,19 @@ describe('BookingModal', () => {
         onClose={mockOnClose}
         onSuccess={mockOnSuccess}
         booking={{
-          id: '1',
-          roomId: 'room-1',
-          customerId: 'customer-1',
-          date: '2026-08-28',
-          startTime: '18:00',
-          endTime: '20:00',
-          guestCount: 4,
-          notes: 'Test notes',
-          customer: { id: 'customer-1', name: 'Test Customer', phone: '13800138000', email: 'test@example.com' }
-        }}
+        id: '1',
+        roomId: 'room-1',
+        customerId: 'customer-1',
+        date: '2026-08-28',
+        startTime: '18:00',
+        endTime: '20:00',
+        guestCount: 4,
+        status: 'pending',
+        notes: 'Test notes',
+        createdAt: new Date().toISOString(),
+        room: { id: 'room-1', name: 'Room 1', capacity: 4, type: 'small' },
+        customer: { id: 'customer-1', name: 'Test Customer', phone: '13800138000', email: 'test@example.com' }
+      }}
       />
     )
     expect(screen.getByText('编辑预定')).toBeInTheDocument()

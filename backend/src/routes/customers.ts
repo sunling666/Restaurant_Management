@@ -7,24 +7,34 @@ const prisma = new PrismaClient()
 
 router.get('/', authMiddleware, async (req, res) => {
   try {
-    const customers = await prisma.customer.findMany({
-      orderBy: { createdAt: 'desc' },
-      select: {
-        id: true,
-        name: true,
-        phone: true,
-        createdAt: true,
-        notes: true,
-        _count: {
-          select: { bookings: true },
+    const page = parseInt(String(req.query.page || '1'))
+    const pageSize = parseInt(String(req.query.pageSize || '10'))
+    const skip = (page - 1) * pageSize
+
+    const [customers, total] = await Promise.all([
+      prisma.customer.findMany({
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take: pageSize,
+        select: {
+          id: true,
+          name: true,
+          phone: true,
+          createdAt: true,
+          notes: true,
+          _count: {
+            select: { bookings: true },
+          },
         },
-      },
-    })
+      }),
+      prisma.customer.count(),
+    ])
+
     const result = customers.map((customer) => ({
       ...customer,
       bookingCount: customer._count.bookings,
     }))
-    res.json(result)
+    res.json({ data: result, total, page, pageSize })
   } catch (error) {
     res.status(500).json({ message: '获取客户列表失败' })
   }

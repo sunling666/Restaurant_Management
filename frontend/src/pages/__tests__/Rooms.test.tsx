@@ -44,7 +44,7 @@ describe('Rooms', () => {
   })
 
   it('should render room list', async () => {
-    api.get.mockResolvedValue({ data: mockRooms })
+    api.get.mockResolvedValue({ data: { data: mockRooms, total: 2, page: 1, pageSize: 10 } })
 
     render(<Rooms />)
 
@@ -57,7 +57,7 @@ describe('Rooms', () => {
   })
 
   it('should open add room modal', async () => {
-    api.get.mockResolvedValue({ data: [] })
+    api.get.mockResolvedValue({ data: { data: [], total: 0, page: 1, pageSize: 10 } })
 
     render(<Rooms />)
 
@@ -76,7 +76,7 @@ describe('Rooms', () => {
   })
 
   it('should create a room', async () => {
-    api.get.mockResolvedValue({ data: [] })
+    api.get.mockResolvedValue({ data: { data: [], total: 0, page: 1, pageSize: 10 } })
     api.post.mockResolvedValue({ data: { ...mockRooms[0], id: '3' } })
 
     render(<Rooms />)
@@ -107,7 +107,7 @@ describe('Rooms', () => {
   })
 
   it('should edit a room', async () => {
-    api.get.mockResolvedValue({ data: mockRooms })
+    api.get.mockResolvedValue({ data: { data: mockRooms, total: 2, page: 1, pageSize: 10 } })
     api.put.mockResolvedValue({ data: { ...mockRooms[0], name: 'Updated Room' } })
 
     render(<Rooms />)
@@ -125,7 +125,7 @@ describe('Rooms', () => {
   })
 
   it('should delete a room', async () => {
-    api.get.mockResolvedValue({ data: mockRooms })
+    api.get.mockResolvedValue({ data: { data: mockRooms, total: 2, page: 1, pageSize: 10 } })
     api.delete.mockResolvedValue({})
 
     render(<Rooms />)
@@ -143,7 +143,7 @@ describe('Rooms', () => {
   })
 
   it('should have centered modal', async () => {
-    api.get.mockResolvedValue({ data: [] })
+    api.get.mockResolvedValue({ data: { data: [], total: 0, page: 1, pageSize: 10 } })
 
     render(<Rooms />)
 

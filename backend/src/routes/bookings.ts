@@ -8,7 +8,10 @@ const prisma = new PrismaClient()
 
 router.get('/', authMiddleware, async (req: AuthRequest, res) => {
   try {
-    const { roomId, customerId, date, status, search } = req.query
+    const { roomId, customerId, date, status, search, sortBy, sortOrder } = req.query
+    const page = parseInt(String(req.query.page || '1'))
+    const pageSize = parseInt(String(req.query.pageSize || '10'))
+    const skip = (page - 1) * pageSize
 
     const where: any = {}
 
@@ -36,15 +39,28 @@ router.get('/', authMiddleware, async (req: AuthRequest, res) => {
       ]
     }
 
-    const bookings = await prisma.booking.findMany({
-      where,
-      include: {
-        room: true,
-        customer: true,
-      },
-      orderBy: { date: 'desc' },
-    })
-    res.json(bookings)
+    const orderBy: any = {}
+
+    if (sortBy === 'date') {
+      orderBy.date = sortOrder === 'asc' ? 'asc' : 'desc'
+    } else {
+      orderBy.createdAt = 'desc'
+    }
+
+    const [bookings, total] = await Promise.all([
+      prisma.booking.findMany({
+        where,
+        include: {
+          room: true,
+          customer: true,
+        },
+        orderBy,
+        skip,
+        take: pageSize,
+      }),
+      prisma.booking.count({ where }),
+    ])
+    res.json({ data: bookings, total, page, pageSize })
   } catch (error) {
     res.status(500).json({ message: '获取预定列表失败' })
   }

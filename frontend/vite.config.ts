@@ -14,7 +14,6 @@ export default defineConfig({
     port: 5173,
     host: true,
     allowedHosts: true,
-    historyApiFallback: true,
     proxy: {
       '/api': {
         target: 'http://localhost:3001',

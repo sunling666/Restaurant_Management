@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
-import { Plus, Edit, Trash2, X } from 'lucide-react'
+import { Plus, Edit, Trash2, X, Check, ChevronLeft, ChevronRight } from 'lucide-react'
 import api from '../services/api'
 import toast from 'react-hot-toast'
 
@@ -15,6 +15,9 @@ interface Customer {
 
 export default function Customers() {
   const [customers, setCustomers] = useState<Customer[]>([])
+  const [total, setTotal] = useState(0)
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(20)
   const [isLoading, setIsLoading] = useState(true)
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null)
@@ -27,18 +30,9 @@ export default function Customers() {
 
   useEffect(() => {
     fetchCustomers()
-  }, [])
+  }, [page, pageSize])
 
-  useEffect(() => {
-    if (isModalOpen) {
-      document.body.style.overflow = 'hidden'
-    } else {
-      document.body.style.overflow = ''
-    }
-    return () => {
-      document.body.style.overflow = ''
-    }
-  }, [isModalOpen])
+  const totalPages = Math.ceil(total / pageSize)
 
   const validatePhone = (phone: string) => {
     const phoneRegex = /^1[3-9]\d{9}$/
@@ -59,8 +53,9 @@ export default function Customers() {
 
   const fetchCustomers = async () => {
     try {
-      const response = await api.get('/customers')
-      setCustomers(response.data)
+      const response = await api.get('/customers', { params: { page, pageSize } })
+      setCustomers(response.data.data)
+      setTotal(response.data.total)
     } catch (error) {
       toast.error('获取客户列表失败')
     } finally {
@@ -118,8 +113,8 @@ export default function Customers() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-ocean-600"></div>
+      <div className="flex items-center justify-center bg-white min-h-screen">
+        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-ocean-600"></div>
       </div>
     )
   }
@@ -152,7 +147,7 @@ export default function Customers() {
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
-              {customers.map((customer) => (
+              {(customers || []).map((customer) => (
                 <tr key={customer.id} className="hover:bg-gray-50 transition-colors">
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
                     {customer.name}
@@ -198,7 +193,7 @@ export default function Customers() {
 
       {/* Mobile cards */}
       <div className="md:hidden space-y-3">
-        {customers.map((customer) => (
+        {(customers || []).map((customer) => (
           <div key={customer.id} className="glass-card-light p-4">
             <div className="flex justify-between items-start mb-2">
               <div>
@@ -232,6 +227,41 @@ export default function Customers() {
           </div>
         ))}
       </div>
+
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between mt-6">
+          <div className="flex items-center gap-3 text-sm text-gray-600">
+            <span>共 {total} 条，第 {page} / {totalPages} 页</span>
+            <select
+              value={pageSize}
+              onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
+              className="rounded-md border-gray-300 bg-white shadow-sm focus:border-ocean-500 focus:ring-ocean-500 text-sm py-1 px-2"
+            >
+              <option value="5">5条/页</option>
+              <option value="10">10条/页</option>
+              <option value="20">20条/页</option>
+            </select>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setPage(p => Math.max(1, p - 1))}
+              disabled={page === 1}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-gray-300 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <ChevronLeft className="w-4 h-4" />
+              上一页
+            </button>
+            <button
+              onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+              disabled={page === totalPages}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-gray-300 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              下一页
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {isModalOpen && createPortal(
         <div className="fixed inset-0 flex items-center justify-center z-50 p-4">
@@ -289,15 +319,17 @@ export default function Customers() {
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="flex-1 px-2.5 py-1 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors text-xs sm:text-sm text-center"
+                className="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors text-xs sm:text-sm"
               >
+                <X className="w-3.5 h-3.5" />
                 取消
               </button>
               <button
                 type="submit"
                 form="customer-form"
-                className="flex-1 btn-primary text-xs sm:text-sm text-center"
+                className="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-ocean-600 text-white hover:bg-ocean-700 transition-colors text-xs sm:text-sm"
               >
+                <Check className="w-3.5 h-3.5" />
                 确定
               </button>
             </div>

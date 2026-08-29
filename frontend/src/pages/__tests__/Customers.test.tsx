@@ -40,7 +40,7 @@ describe('Customers', () => {
       },
     ]
 
-    mockApi.get.mockResolvedValue({ data: mockCustomers })
+    mockApi.get.mockResolvedValue({ data: { data: mockCustomers, total: 1, page: 1, pageSize: 10 } })
 
     renderWithProviders(<Customers />)
 
@@ -63,7 +63,7 @@ describe('Customers', () => {
   })
 
   it('should show empty state when no customers', async () => {
-    mockApi.get.mockResolvedValue({ data: [] })
+    mockApi.get.mockResolvedValue({ data: { data: [], total: 0, page: 1, pageSize: 10 } })
 
     renderWithProviders(<Customers />)
 
@@ -92,7 +92,7 @@ describe('Customers', () => {
   })
 
   it('should have phone validation', async () => {
-    mockApi.get.mockResolvedValue({ data: [] })
+    mockApi.get.mockResolvedValue({ data: { data: [], total: 0, page: 1, pageSize: 10 } })
 
     renderWithProviders(<Customers />)
 
