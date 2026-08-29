@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import toast from 'react-hot-toast'
+import { UtensilsCrossed } from 'lucide-react'
 
 export default function Login() {
   const [username, setUsername] = useState('')
@@ -43,9 +44,15 @@ export default function Login() {
         <div className="glass-card-login p-10 shadow-2xl border-2 border-white/30 backdrop-blur-xl">
           {/* 系统名称 */}
           <div className="text-center mb-10">
-            <h1 className="text-5xl font-bold text-ocean-900 mb-3 tracking-wide">
-              韩姐海鲜
-            </h1>
+            <div className="inline-flex flex-col items-center gap-3">
+              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-ocean-600 to-ocean-500 flex items-center justify-center text-white shadow-lg shadow-ocean-500/30">
+                <UtensilsCrossed className="w-6 h-6" />
+              </div>
+              <div>
+                <h1 className="text-2xl font-bold text-white tracking-wide">韩姐海鲜</h1>
+                <p className="text-xs text-white/80">餐饮管理平台</p>
+              </div>
+            </div>
           </div>
 
           {/* 登录表单 */}

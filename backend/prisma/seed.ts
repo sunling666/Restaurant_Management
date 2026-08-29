@@ -20,37 +20,40 @@ async function main() {
   })
 
   const room1 = await prisma.room.upsert({
-    where: { id: 'room-1' },
+    where: { id: 'room-777' },
     update: {},
     create: {
-      id: 'room-1',
-      name: '牡丹厅',
+      id: 'room-777',
+      name: '777',
+      type: 'small',
       capacity: 10,
-      description: '宽敞明亮，适合商务宴请',
+      description: '精致小包，适合商务洽谈或温馨家庭聚餐',
       isAvailable: true,
     },
   })
 
   const room2 = await prisma.room.upsert({
-    where: { id: 'room-2' },
+    where: { id: 'room-888' },
     update: {},
     create: {
-      id: 'room-2',
-      name: '莲花厅',
-      capacity: 8,
-      description: '雅致私密，适合家庭聚会',
+      id: 'room-888',
+      name: '888',
+      type: 'medium',
+      capacity: 12,
+      description: '舒适中包，私密雅致，适合朋友小聚',
       isAvailable: true,
     },
   })
 
   const room3 = await prisma.room.upsert({
-    where: { id: 'room-3' },
+    where: { id: 'room-999' },
     update: {},
     create: {
-      id: 'room-3',
-      name: '金桂厅',
-      capacity: 12,
-      description: '豪华包间，可容纳多人聚餐',
+      id: 'room-999',
+      name: '999',
+      type: 'large',
+      capacity: 15,
+      description: '豪华大包，宽敞明亮，适合大型宴请或庆祝活动',
       isAvailable: true,
     },
   })
@@ -74,6 +77,83 @@ async function main() {
       name: '李四',
       email: 'lisi@example.com',
       phone: '13900139000',
+    },
+  })
+
+  await prisma.booking.deleteMany({
+    where: {
+      OR: [
+        { roomId: 'room-777', date: '2026-09-01', startTime: '18:00' },
+        { roomId: 'room-888', date: '2026-09-01', startTime: '19:00' },
+        { roomId: 'room-999', date: '2026-08-29', startTime: '17:30' },
+        { roomId: 'room-777', date: '2026-08-28', startTime: '12:00' },
+        { roomId: 'room-888', date: '2026-08-27', startTime: '18:00' },
+      ],
+    },
+  })
+
+  await prisma.booking.create({
+    data: {
+      roomId: 'room-777',
+      customerId: 'customer-1',
+      date: '2026-09-01',
+      startTime: '18:00',
+      endTime: '20:00',
+      guestCount: 4,
+      status: 'pending',
+      notes: '生日聚餐，预留靠窗位置',
+    },
+  })
+
+  await prisma.booking.create({
+    data: {
+      roomId: 'room-888',
+      customerId: 'customer-2',
+      date: '2026-09-01',
+      startTime: '19:00',
+      endTime: '21:00',
+      guestCount: 8,
+      status: 'pending',
+      notes: '商务宴请',
+    },
+  })
+
+  await prisma.booking.create({
+    data: {
+      roomId: 'room-999',
+      customerId: 'customer-1',
+      date: '2026-08-29',
+      startTime: '17:30',
+      endTime: '19:30',
+      guestCount: 10,
+      status: 'dining',
+      notes: '家庭聚会',
+    },
+  })
+
+  await prisma.booking.create({
+    data: {
+      roomId: 'room-777',
+      customerId: 'customer-2',
+      date: '2026-08-28',
+      startTime: '12:00',
+      endTime: '14:00',
+      guestCount: 4,
+      status: 'completed',
+      notes: '已用餐',
+    },
+  })
+
+  await prisma.booking.create({
+    data: {
+      roomId: 'room-888',
+      customerId: 'customer-1',
+      date: '2026-08-27',
+      startTime: '18:00',
+      endTime: '20:00',
+      guestCount: 6,
+      status: 'cancelled',
+      notes: '客户临时取消',
     },
   })
 

@@ -1,14 +1,16 @@
 import { useState, useEffect } from 'react'
-import { Plus, Edit, Trash2 } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { Plus, Edit, Trash2, X } from 'lucide-react'
 import api from '../services/api'
 import toast from 'react-hot-toast'
 
 interface Customer {
   id: string
   name: string
-  email: string
   phone: string
   createdAt: string
+  notes?: string
+  bookingCount?: number
 }
 
 export default function Customers() {
@@ -18,13 +20,42 @@ export default function Customers() {
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null)
   const [formData, setFormData] = useState({
     name: '',
-    email: '',
     phone: '',
+    notes: '',
   })
+  const [phoneError, setPhoneError] = useState('')
 
   useEffect(() => {
     fetchCustomers()
   }, [])
+
+  useEffect(() => {
+    if (isModalOpen) {
+      document.body.style.overflow = 'hidden'
+    } else {
+      document.body.style.overflow = ''
+    }
+    return () => {
+      document.body.style.overflow = ''
+    }
+  }, [isModalOpen])
+
+  const validatePhone = (phone: string) => {
+    const phoneRegex = /^1[3-9]\d{9}$/
+    if (!phone) {
+      return '请输入手机号'
+    }
+    if (!phoneRegex.test(phone)) {
+      return '请输入有效的11位手机号'
+    }
+    return ''
+  }
+
+  const handlePhoneChange = (value: string) => {
+    setFormData({ ...formData, phone: value })
+    const error = validatePhone(value)
+    setPhoneError(error)
+  }
 
   const fetchCustomers = async () => {
     try {
@@ -39,6 +70,12 @@ export default function Customers() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    const phoneValidationError = validatePhone(formData.phone)
+    if (phoneValidationError) {
+      setPhoneError(phoneValidationError)
+      return
+    }
+
     try {
       if (editingCustomer) {
         await api.put(`/customers/${editingCustomer.id}`, formData)
@@ -49,7 +86,8 @@ export default function Customers() {
       }
       setIsModalOpen(false)
       setEditingCustomer(null)
-      setFormData({ name: '', email: '', phone: '' })
+      setFormData({ name: '', phone: '', notes: '' })
+      setPhoneError('')
       fetchCustomers()
     } catch (error: any) {
       toast.error(error.response?.data?.message || '操作失败')
@@ -60,9 +98,10 @@ export default function Customers() {
     setEditingCustomer(customer)
     setFormData({
       name: customer.name,
-      email: customer.email,
       phone: customer.phone,
+      notes: customer.notes || '',
     })
+    setPhoneError('')
     setIsModalOpen(true)
   }
 
@@ -90,7 +129,7 @@ export default function Customers() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 lg:mb-6 gap-3">
         <h1 className="text-2xl lg:text-3xl font-bold gradient-text">客户管理</h1>
         <button
-          onClick={() => { setEditingCustomer(null); setFormData({ name: '', email: '', phone: '' }); setIsModalOpen(true) }}
+          onClick={() => { setEditingCustomer(null); setFormData({ name: '', phone: '', notes: '' }); setPhoneError(''); setIsModalOpen(true) }}
           className="btn-primary flex items-center text-sm lg:text-base py-2 lg:py-3 px-4 lg:px-6"
         >
           <Plus className="w-4 h-4 lg:w-5 lg:h-5 mr-1 lg:mr-2" />
@@ -105,10 +144,11 @@ export default function Customers() {
             <thead className="bg-gradient-to-r from-ocean-50 to-ocean-100">
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">姓名</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">邮箱</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">电话</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">手机号</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">预定次数</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">注册时间</th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-700 uppercase tracking-wider">操作</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">备注</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">操作</th>
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
@@ -118,27 +158,36 @@ export default function Customers() {
                     {customer.name}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {customer.email}
+                    {customer.phone}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {customer.phone}
+                    {customer.bookingCount ?? 0}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {new Date(customer.createdAt).toLocaleDateString()}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                    <button
-                      onClick={() => handleEdit(customer)}
-                      className="text-ocean-600 hover:text-ocean-900 mr-4 transition-colors"
-                    >
-                      <Edit className="w-4 h-4" />
-                    </button>
-                    <button
-                      onClick={() => handleDelete(customer.id)}
-                      className="text-red-600 hover:text-red-900 transition-colors"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    {customer.notes || '-'}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-left text-sm font-medium">
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => handleEdit(customer)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-ocean-500 text-white text-xs hover:bg-ocean-600 transition-colors"
+                        title="编辑"
+                      >
+                        <Edit className="w-3.5 h-3.5" />
+                        编辑
+                      </button>
+                      <button
+                        onClick={() => handleDelete(customer.id)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-ocean-800 text-white text-xs hover:bg-ocean-900 transition-colors"
+                        title="删除"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        删除
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -158,41 +207,49 @@ export default function Customers() {
               </div>
             </div>
             <div className="space-y-1 text-xs text-gray-600 mb-3">
-              <p>邮箱：{customer.email}</p>
-              <p>电话：{customer.phone}</p>
+              <p>手机号：{customer.phone}</p>
+              <p>预定次数：{customer.bookingCount ?? 0}</p>
+              <p>备注：{customer.notes || '-'}</p>
             </div>
-            <div className="flex items-center justify-end space-x-3">
+            <div className="flex items-center gap-2 flex-wrap justify-end">
               <button
                 onClick={() => handleEdit(customer)}
-                className="text-ocean-600 hover:text-ocean-900 transition-colors"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-ocean-500 text-white text-xs hover:bg-ocean-600 transition-colors"
+                title="编辑"
               >
-                <Edit className="w-4 h-4" />
+                <Edit className="w-3.5 h-3.5" />
+                编辑
               </button>
               <button
                 onClick={() => handleDelete(customer.id)}
-                className="text-red-600 hover:text-red-900 transition-colors"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-ocean-800 text-white text-xs hover:bg-ocean-900 transition-colors"
+                title="删除"
               >
-                <Trash2 className="w-4 h-4" />
+                <Trash2 className="w-3.5 h-3.5" />
+                删除
               </button>
             </div>
           </div>
         ))}
       </div>
 
-      {isModalOpen && (
-        <div className="fixed inset-0 flex items-center justify-center z-50">
-          <div className="w-full lg:pl-56 p-4">
-            <div className="glass-card p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
-              <div className="flex justify-between items-center mb-4">
-                <h2 className="text-2xl font-bold gradient-text">{editingCustomer ? '编辑客户' : '添加客户'}</h2>
-                <button onClick={() => setIsModalOpen(false)} className="text-gray-400 hover:text-gray-600">
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-              <form onSubmit={handleSubmit} className="space-y-4">
+      {isModalOpen && createPortal(
+        <div className="fixed inset-0 flex items-center justify-center z-50 p-4">
+          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setIsModalOpen(false)} />
+          <div className="glass-card w-full max-w-md flex flex-col max-h-[90vh] relative">
+            <div className="flex justify-between items-center p-3 sm:p-4 border-b border-gray-200">
+              <h2 className="text-lg sm:text-xl font-bold gradient-text">{editingCustomer ? '编辑客户' : '添加客户'}</h2>
+              <button onClick={() => setIsModalOpen(false)} className="text-gray-400 hover:text-gray-600 transition-colors">
+                <X className="w-4 h-4 sm:w-5 sm:h-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-3 sm:p-4 hide-scrollbar">
+              <form id="customer-form" onSubmit={handleSubmit} className="space-y-3">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">姓名</label>
+                  <label htmlFor="customer-name" className="block text-xs font-medium text-gray-700 mb-1">姓名</label>
                   <input
+                    id="customer-name"
                     type="text"
                     required
                     value={formData.name}
@@ -201,44 +258,52 @@ export default function Customers() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">邮箱</label>
+                  <label htmlFor="customer-phone" className="block text-xs font-medium text-gray-700 mb-1">手机号</label>
                   <input
-                    type="email"
-                    required
-                    value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="input-field"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">电话</label>
-                  <input
+                    id="customer-phone"
                     type="tel"
                     required
                     value={formData.phone}
-                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    className="input-field"
+                    onChange={(e) => handlePhoneChange(e.target.value)}
+                    className={`input-field ${phoneError ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : ''}`}
                   />
+                  {phoneError && (
+                    <p className="mt-1 text-xs text-red-600">{phoneError}</p>
+                  )}
                 </div>
-                <div className="flex justify-end space-x-3 pt-4">
-                  <button
-                    type="button"
-                    onClick={() => setIsModalOpen(false)}
-                    className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
-                  >
-                    取消
-                  </button>
-                  <button
-                    type="submit"
-                    className="btn-primary"
-                  >
-                    保存
-                  </button>
+                <div>
+                  <label htmlFor="customer-notes" className="block text-xs font-medium text-gray-700 mb-1">备注</label>
+                  <textarea
+                    id="customer-notes"
+                    value={formData.notes}
+                    onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                    className="input-field"
+                    rows={3}
+                    placeholder="记录客户用餐喜好口味等信息"
+                  />
                 </div>
               </form>
             </div>
+
+            <div className="flex flex-row space-x-2 sm:justify-end p-2.5 sm:p-3 border-t border-gray-200">
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(false)}
+                className="flex-1 px-2.5 py-1 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors text-xs sm:text-sm text-center"
+              >
+                取消
+              </button>
+              <button
+                type="submit"
+                form="customer-form"
+                className="flex-1 btn-primary text-xs sm:text-sm text-center"
+              >
+                确定
+              </button>
+            </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   )
