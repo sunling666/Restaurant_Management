@@ -4,7 +4,20 @@ import bcrypt from 'bcryptjs'
 const prisma = new PrismaClient()
 
 async function main() {
-  const hashedPassword = await bcrypt.hash('1221', 10)
+  // 读取环境变量的 BCRYPT_ROUNDS（和运行期一致），生产建议 12+
+  const rounds = Number(process.env.BCRYPT_ROUNDS) || 12
+  const adminRawPassword = process.env.ADMIN_INIT_PASSWORD || process.env.npm_config_admin_init_password || ''
+  const isDefaultPwd = !adminRawPassword
+  const hashedPassword = await bcrypt.hash(
+    isDefaultPwd ? '1221' : adminRawPassword,
+    rounds,
+  )
+
+  if (isDefaultPwd && process.env.NODE_ENV === 'production') {
+    console.warn(
+      '[SEED] 生产环境使用了默认初始密码 admin/1221，强烈建议设置 ADMIN_INIT_PASSWORD 环境变量后再播种。',
+    )
+  }
 
   await prisma.user.upsert({
     where: { username: 'admin' },

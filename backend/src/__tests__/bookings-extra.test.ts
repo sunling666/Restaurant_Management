@@ -50,7 +50,7 @@ describe('Bookings extra flows', () => {
 
     const res = await request(app).post('/api/bookings').set(authHeader()).send(payload)
     expect(res.status).toBe(409)
-    expect(res.body.message).toContain('已被预定')
+    expect(res.body.message).toContain('已被预订')
   })
 
   it('should reject booking when end time is not after start time', async () => {

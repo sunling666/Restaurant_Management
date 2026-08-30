@@ -33,7 +33,7 @@ model Customer {
   id        String    @id @default(uuid())
   name      String
   email     String?
-  phone     String
+  phone     String    @unique
   notes     String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
