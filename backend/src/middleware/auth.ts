@@ -1,48 +1,48 @@
 import { Request, Response, NextFunction } from 'express'
 import jwt from 'jsonwebtoken'
 
-export interface AuthRequest extends Request {
-  user?: {
-    id: string
-    username: string
-    name: string
-    role: string
-  }
-}
+export interface AuthUser { id: string; username: string; name: string; role: string }
+export interface AuthRequest extends Request { user?: AuthUser }
 
-// JWT 校验选项（和 auth.ts 签发时保持一致），目的：
-// 1) 强制算法白名单，防止 alg=none 或弱算法伪造
-// 2) 校验 issuer/audience，防止跨系统 token 复用
-function getVerifyOptions() {
-  return {
-    algorithms: ['HS256'] as jwt.VerifyOptions['algorithms'],
-    issuer: process.env.JWT_ISSUER || 'rms-backend',
-    audience: process.env.JWT_AUDIENCE || 'rms-frontend',
-  }
-}
-
+// 启动期一次性校验密钥，避免运行时才发现 JWT 挂了
+let cachedSecret: string | undefined
+let cachedChecked = false
 export function getJwtSecretOrThrow(): string {
-  const s = process.env.JWT_SECRET
-  if (!s || s.length < 32) {
-    // 直接抛错，防止部署漏配导致整个系统用“空密钥”跑
-    throw new Error('缺少 JWT_SECRET 环境变量，且长度不少于 32 个字符')
+  if (cachedChecked) return cachedSecret as string
+  const sec = (process.env.JWT_SECRET || '').trim()
+  if (sec.length < 24) {
+    throw new Error('[AUTH] JWT_SECRET 强度不足：至少 24 个字符，请在 .env 中配置真正的强随机密钥')
   }
-  return s
+  if (/change-this|your-super-secret|changeme|default-secret/i.test(sec) && process.env.NODE_ENV === 'production') {
+    throw new Error('[AUTH] 生产环境 JWT_SECRET 禁止使用示例值，请更换为高强度随机密钥')
+  }
+  cachedSecret = sec
+  cachedChecked = true
+  return sec
 }
+
+const ALLOWED_ALGORITHMS: jwt.Algorithm[] = ['HS256']
+const ISSUER = process.env.JWT_ISSUER || 'rms-backend'
+const AUDIENCE = process.env.JWT_AUDIENCE || 'rms-frontend'
 
 export function authMiddleware(req: AuthRequest, res: Response, next: NextFunction) {
-  const authHeader = req.headers.authorization
-  if (!authHeader?.startsWith('Bearer ')) {
-    return res.status(401).json({ message: '未授权访问' })
-  }
-
-  const token = authHeader.split(' ')[1]
   try {
-    const secret = getJwtSecretOrThrow()
-    const decoded = jwt.verify(token, secret, getVerifyOptions()) as any
-    req.user = decoded
+    const header = req.headers.authorization || ''
+    const [scheme, token] = header.split(' ')
+    if (scheme !== 'Bearer' || !token) return res.status(401).json({ message: '缺少访问凭证' })
+
+    const decoded = jwt.verify(token, getJwtSecretOrThrow(), {
+      algorithms: ALLOWED_ALGORITHMS,
+      issuer: ISSUER,
+      audience: AUDIENCE,
+    }) as jwt.JwtPayload & AuthUser
+
+    if (!decoded.id || !decoded.username) return res.status(401).json({ message: '访问凭证不完整' })
+    if (!decoded.exp || decoded.exp * 1000 < Date.now()) return res.status(401).json({ message: '访问凭证已过期' })
+
+    req.user = { id: decoded.id, username: decoded.username, name: decoded.name, role: decoded.role }
     next()
   } catch {
-    return res.status(401).json({ message: '无效的令牌' })
+    return res.status(401).json({ message: '访问凭证无效或已过期，请重新登录' })
   }
 }

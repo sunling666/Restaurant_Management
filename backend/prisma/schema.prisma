@@ -1,3 +1,4 @@
+// 数据库模型：SQLite + Prisma。部署注意 .env 中 DATABASE_URL 改成需要的路径。
 generator client {
   provider = "prisma-client-js"
 }
@@ -52,10 +53,8 @@ model Booking {
   notes       String?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
-
-  room      Room      @relation(fields: [roomId], references: [id], onDelete: Cascade)
-  customer  Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
-
+  room        Room      @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  customer    Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
   @@index([date])
   @@index([roomId, date])
 }

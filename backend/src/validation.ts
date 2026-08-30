@@ -1,116 +1,78 @@
 import { z } from 'zod'
 
-// --------- 通用 ---------
-const uuidOrEmpty = z.string().uuid().or(z.literal(''))
-const uuid = z.string().uuid()
-const dateStr = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, '日期格式必须是 YYYY-MM-DD')
-const timeStr = z.string().regex(/^\d{2}:\d{2}$/, '时间格式必须是 HH:MM')
-const phoneRegex = /^(1[3-9]\d{9}|\d{7,15}|\+?\d{7,20})$/i
-const pageNum = z.coerce.number().int().min(1).max(1000).default(1)
-const pageSizeNum = z.coerce.number().int().min(1).max(500).default(10)
-const searchStr = z.string().max(64, '搜索关键字不超过 64 字符').default('')
-const sortOrder = z.enum(['asc', 'desc']).default('desc')
-
+// ------- auth -------
 export const loginSchema = z.object({
-  username: z.string().trim().min(1, '用户名不能为空').max(64, '用户名不超过 64 字符'),
-  password: z.string().min(1, '密码不能为空').max(128, '密码不超过 128 字符'),
+  username: z.string().trim().min(1, '请输入用户名').max(64),
+  password: z.string().min(1, '请输入密码').max(128),
 })
 
-// --------- Customer ---------
-export const createCustomerSchema = z.object({
-  name: z.string().trim().min(1, '姓名不能为空').max(32, '姓名不超过 32 字符'),
-  phone: z.string().trim().min(3).max(20).regex(phoneRegex, '手机号格式不正确'),
-  email: z.string().trim().email('邮箱格式不正确').max(128).or(z.literal('')).nullish(),
-  notes: z.string().max(500, '备注不超过 500 字符').or(z.literal('')).nullish(),
-})
-export const updateCustomerSchema = createCustomerSchema
+// ------- common -------
+const uuid = z.string().uuid()
+const dateStr = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, '日期格式必须为 YYYY-MM-DD')
+const timeStr = z.string().regex(/^\d{2}:\d{2}$/, '时间格式必须为 HH:MM')
+const positiveInt = (min: number, message: string) => z.number({ invalid_type_error: message }).int(message).min(min, message)
+const page = positiveInt(1, 'page 必须是正整数')
+const pageSize = z.number({ invalid_type_error: 'pageSize 必须是正整数' }).int().min(1).max(100)
 
-// --------- Room ---------
-export const createRoomSchema = z.object({
-  name: z.string().trim().min(1, '包间名不能为空').max(32, '包间名不超过 32 字符'),
-  type: z.enum(['small', 'medium', 'large']).default('medium'),
-  capacity: z.coerce.number().int().min(1, '容量最小 1 人').max(200, '容量最大 200 人'),
-  description: z.string().max(500, '描述不超过 500 字符').or(z.literal('')).nullish(),
-  isAvailable: z.boolean().default(true),
-})
-export const updateRoomSchema = z.object({
-  name: z.string().trim().min(1).max(32).optional(),
-  type: z.enum(['small', 'medium', 'large']).optional(),
-  capacity: z.coerce.number().int().min(1).max(200).optional(),
-  description: z.string().max(500).or(z.literal('')).nullish(),
-  isAvailable: z.boolean().optional(),
-})
-
+// ------- rooms -------
 export const roomListQuerySchema = z.object({
-  page: pageNum,
-  pageSize: pageSizeNum,
-  search: searchStr,
-  isAvailable: z.enum(['true', 'false']).optional(),
-  sortOrder,
+  page: page.default(1),
+  pageSize: pageSize.default(20),
 })
-
-export const availableRoomsQuerySchema = z.object({
+export const roomAvailableQuerySchema = z.object({
   date: dateStr,
   startTime: timeStr,
   endTime: timeStr,
-  guestCount: z.coerce.number().int().min(1).max(200).optional(),
-  bookingIdToExclude: uuidOrEmpty.optional(),
-}).superRefine((data, ctx) => {
-  if (data.startTime >= data.endTime) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: '结束时间必须晚于开始时间', path: ['endTime'] })
-  }
+  guestCount: positiveInt(1, '人数必须是正整数').default(1),
 })
+export const createRoomSchema = z.object({
+  name: z.string().trim().min(1).max(50),
+  type: z.enum(['small', 'medium', 'large']).default('medium'),
+  capacity: positiveInt(1, '容量必须是正整数').max(200),
+  description: z.string().trim().max(500).nullable().optional(),
+  isAvailable: z.boolean().optional().default(true),
+})
+export const updateRoomSchema = createRoomSchema.partial().refine((v) => Object.keys(v).length > 0, '至少提供一个字段')
 
-// --------- Booking ---------
+// ------- customers -------
+export const customerListQuerySchema = z.object({ page: page.default(1), pageSize: pageSize.default(20) })
+export const customerSearchQuerySchema = z.object({ q: z.string().trim().min(1).max(64) })
+const phoneRegex = /^1[3-9]\d{9}$/
+export const createCustomerSchema = z.object({
+  name: z.string().trim().min(1, '客户姓名不能为空').max(50),
+  phone: z.string().trim().regex(phoneRegex, '请输入有效的11位手机号'),
+  email: z.string().trim().email('邮箱格式不合法').max(255).nullable().optional().or(z.literal('').transform(() => null)),
+  notes: z.string().trim().max(500).nullable().optional(),
+})
+export const updateCustomerSchema = createCustomerSchema.partial().omit({}).refine((v) => Object.keys(v).length > 0, '至少提供一个字段')
+
+// ------- bookings -------
+export const bookingStatus = z.enum(['pending', 'dining', 'completed', 'cancelled'])
 export const bookingListQuerySchema = z.object({
-  page: pageNum,
-  pageSize: pageSizeNum,
-  search: searchStr,
-  roomId: uuidOrEmpty.optional(),
-  customerId: uuidOrEmpty.optional(),
-  status: z.enum(['pending', 'dining', 'completed', 'cancelled']).or(z.literal('')).optional(),
-  date: dateStr.or(z.literal('')).optional(),
-  sortBy: z.enum(['date', 'createdAt']).default('createdAt'),
-  sortOrder,
-})
-
-const baseBookingSchema = z.object({
-  roomId: uuid,
+  page: page.default(1),
+  pageSize: pageSize.default(20),
+  roomId: uuid.optional(),
   customerId: uuid.optional(),
+  date: dateStr.optional(),
+  status: bookingStatus.optional(),
+  search: z.string().trim().max(64).optional(),
+  sortBy: z.enum(['date', 'createdAt']).default('createdAt'),
+  sortOrder: z.enum(['asc', 'desc']).default('desc'),
+})
+const baseCreateBooking = z.object({
+  roomId: uuid,
   date: dateStr,
   startTime: timeStr,
   endTime: timeStr,
-  guestCount: z.coerce.number().int().min(1, '用餐人数最少 1 人').max(200, '用餐人数最多 200 人'),
-  notes: z.string().max(500, '备注不超过 500 字符').or(z.literal('')).nullish(),
-  customerName: z.string().trim().min(1).max(32).optional(),
-  customerPhone: z.string().trim().min(3).max(20).regex(phoneRegex, '客户手机号格式不正确').optional(),
-  customerEmail: z.string().trim().email().max(128).or(z.literal('')).nullish(),
+  guestCount: positiveInt(1, '人数必须是正整数').max(200),
+  notes: z.string().trim().max(500).nullable().optional(),
+  customerId: uuid.optional(),
+  customerName: z.string().trim().min(1).max(50).optional(),
+  customerPhone: z.string().trim().regex(phoneRegex, '请输入有效的11位手机号').optional(),
 })
-
-export const createBookingSchema = baseBookingSchema.superRefine((data, ctx) => {
-  if (!data.customerId && !(data.customerName && data.customerPhone)) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: '请选择客户或填写客户姓名和手机号',
-      path: ['customerId'],
-    })
-  }
-  if (data.startTime >= data.endTime) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: '结束时间必须晚于开始时间',
-      path: ['endTime'],
-    })
-  }
-})
-
-export const updateBookingSchema = z
-  .object({
-    status: z.enum(['pending', 'dining', 'completed', 'cancelled']).optional(),
-  })
-  .and(createBookingSchema)
-
-// 辅助函数：把一个对象按指定 Zod schema 做 safeParse，返回 400 用的错误信息
-export function safeParse<T extends z.ZodTypeAny>(schema: T, data: unknown) {
-  return schema.safeParse(data)
-}
+export const createBookingSchema = baseCreateBooking
+  .refine((v) => v.customerId || (v.customerName && v.customerPhone), '请提供 customerId 或 customerName+customerPhone')
+  .refine((v) => v.startTime < v.endTime, '开始时间必须早于结束时间')
+export const updateBookingSchema = baseCreateBooking.extend({ status: bookingStatus.optional() })
+  .refine((v) => v.customerId || (v.customerName && v.customerPhone), '请提供 customerId 或 customerName+customerPhone')
+  .refine((v) => !v.startTime || !v.endTime || v.startTime < v.endTime, '开始时间必须早于结束时间')

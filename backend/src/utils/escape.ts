@@ -1,35 +1,34 @@
-// 安全工具：把不可信字符串插进 HTML/JS 上下文前做转义，杜绝 XSS
-// 注意：这是“后端把用户数据嵌入 HTML 模板”专用；前端 React 默认会转义，一般不用额外处理。
-
-export function escapeHtml(value: unknown): string {
-  if (value == null) return ''
-  const str = String(value)
-  return str
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
-    .replace(/\//g, '&#47;')
-    .replace(/`/g, '&#96;')
+// XSS 逃逸工具：把用户输入放到 HTML 正文 / 属性 / JS 字符串前都要先走一遍
+const HTML_RE = /[&<>"'`\/]/g
+const HTML_MAP: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+  '`': '&#96;',
+  '/': '&#x2F;',
+}
+export function escapeHtml(raw: unknown): string {
+  if (raw == null) return ''
+  return String(raw).replace(HTML_RE, (c) => HTML_MAP[c] || c)
 }
 
-export function escapeAttr(value: unknown): string {
-  return escapeHtml(value)
+const ATTR_RE = /[^a-zA-Z0-9_.,\-~]/g
+export function escapeAttr(raw: unknown): string {
+  if (raw == null) return ''
+  return String(raw).replace(ATTR_RE, (c) => '&#x' + c.codePointAt(0)!.toString(16).toUpperCase().padStart(2, '0') + ';')
 }
 
-export function escapeJsStr(value: unknown): string {
-  // 把任意值转义成可直接放进 '' / "" 字符串字面量里的内容
-  if (value == null) return ''
-  const str = String(value)
-  return str
-    .replace(/\\/g, '\\\\')
-    .replace(/'/g, "\\'")
-    .replace(/"/g, '\\"')
-    .replace(/\n/g, '\\n')
-    .replace(/\r/g, '\\r')
-    .replace(/\t/g, '\\t')
-    .replace(/</g, '\\x3c')
-    .replace(/>/g, '\\x3e')
-    .replace(/&/g, '\\x26')
+const JS_RE = /[^a-zA-Z0-9_]/g
+export function escapeJs(raw: unknown): string {
+  if (raw == null) return ''
+  return String(raw).replace(JS_RE, (c) => {
+    const cp = c.codePointAt(0)!
+    if (cp < 0x10000) return '\\u' + cp.toString(16).padStart(4, '0')
+    cp -= 0x10000
+    const hi = 0xD800 + (cp >> 10)
+    const lo = 0xDC00 + (cp & 0x3FF)
+    return '\\u' + hi.toString(16).padStart(4, '0') + '\\u' + lo.toString(16).padStart(4, '0')
+  })
 }
