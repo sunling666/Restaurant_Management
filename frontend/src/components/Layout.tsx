@@ -1,36 +1,19 @@
-import { useState, useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
-import Sidebar from './Sidebar'
 import Header from './Header'
+import Sidebar from './Sidebar'
+import { useState, useEffect } from 'react'
 
 export default function Layout() {
-  const [sidebarOpen, setSidebarOpen] = useState(false)
-  const location = useLocation()
-
-  useEffect(() => {
-    setSidebarOpen(false)
-  }, [location.pathname])
-
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const loc = useLocation()
+  useEffect(() => { setMobileOpen(false) }, [loc.pathname])
   return (
-    <div className="h-screen bg-gradient-to-br from-ocean-50 to-pearl-100 flex">
-      {/* Mobile sidebar backdrop */}
-      {sidebarOpen && (
-        <div
-          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
-          onClick={() => setSidebarOpen(false)}
-        />
-      )}
-
-      {/* Sidebar */}
-      <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
-
-      {/* Main content */}
-      <div className="flex-1 flex flex-col lg:pl-56 min-w-0">
-        <Header onMenuClick={() => setSidebarOpen(true)} />
-        <main className="flex-1 overflow-y-auto hide-scrollbar p-4 lg:p-8 pb-24 lg:pb-8">
-          <div className="glass-card p-4 lg:p-6">
-            <Outlet />
-          </div>
+    <div className="flex h-screen overflow-hidden">
+      <Sidebar mobileOpen={mobileOpen} onCloseMobile={() => setMobileOpen(false)} />
+      <div className="flex flex-col flex-1 overflow-hidden">
+        <Header onToggleMobile={() => setMobileOpen((v) => !v)} />
+        <main className="flex-1 overflow-y-auto px-3 sm:px-4 lg:px-6 py-4 lg:py-6 bg-gradient-to-br from-slate-50 via-white to-ocean-50">
+          <div className="mx-auto max-w-[1400px]"><Outlet /></div>
         </main>
       </div>
     </div>

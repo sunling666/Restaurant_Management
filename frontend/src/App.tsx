@@ -20,6 +20,7 @@ function App() {
           <Route path="bookings" element={<Bookings />} />
           <Route path="customers" element={<Customers />} />
         </Route>
+        <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     </AuthProvider>
   )

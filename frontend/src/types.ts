@@ -1,16 +1,28 @@
+export interface User { id: string; username: string; name: string; role: string }
+
 export interface Room {
   id: string
   name: string
+  type: 'small' | 'medium' | 'large'
   capacity: number
-  type: string
+  description?: string | null
+  isAvailable: boolean
+  createdAt?: string
+  updatedAt?: string
 }
 
 export interface Customer {
   id: string
   name: string
+  email?: string | null
   phone: string
-  email?: string
+  notes?: string | null
+  createdAt?: string
+  updatedAt?: string
+  bookingCount?: number
 }
+
+export type BookingStatus = 'pending' | 'dining' | 'completed' | 'cancelled'
 
 export interface Booking {
   id: string
@@ -20,9 +32,10 @@ export interface Booking {
   startTime: string
   endTime: string
   guestCount: number
-  status: 'pending' | 'dining' | 'completed' | 'cancelled'
-  notes?: string
+  status: BookingStatus
+  notes?: string | null
   createdAt: string
+  updatedAt: string
   room: Room
   customer: Customer
 }
