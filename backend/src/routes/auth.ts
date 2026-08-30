@@ -1,47 +1,73 @@
-import { Router } from 'express'
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 import { PrismaClient } from '@prisma/client'
-import { AuthRequest } from '../middleware/auth'
-import { authMiddleware } from '../middleware/auth'
+import { AuthRequest, authMiddleware, getJwtSecretOrThrow } from '../middleware/auth'
+import { Router } from 'express'
+import { loginSchema } from '../validation'
 
 const router = Router()
 const prisma = new PrismaClient()
+const UNAUTHORIZED_MSG = '用户名或密码错误'
+const BCRYPT_ROUNDS = Number(process.env.BCRYPT_ROUNDS) || 12
+const TOKEN_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '2h'
+function getJwtSecret(): string { return getJwtSecretOrThrow() }
 
-router.post('/login', async (req, res) => {
+let bootChecked = false
+function bootSanityCheck() {
+  if (bootChecked) return
+  bootChecked = true
+  getJwtSecret()
+  if (process.env.NODE_ENV === 'production') {
+    console.warn('[BOOT] 生产环境请确认已修改管理员初始密码，并确保 .env 不提交到代码仓库')
+  }
+}
+
+router.post('/login', async (req, res, next) => {
   try {
-    const { username, password } = req.body
+    bootSanityCheck()
+    const parsed = loginSchema.safeParse(req.body)
+    if (!parsed.success) {
+      return res.status(400).json({ message: '请输入正确的用户名和密码', details: parsed.error.flatten() })
+    }
+    const { username, password } = parsed.data
 
     const user = await prisma.user.findUnique({
       where: { username },
+      select: { id: true, username: true, name: true, role: true, password: true },
     })
 
-    if (!user || !(await bcrypt.compare(password, user.password))) {
-      return res.status(401).json({ message: '用户名或密码错误' })
-    }
+    const dummyHash = '$2a$12$xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+    const actualHash = user?.password ?? dummyHash
+    const ok = await bcrypt.compare(password, actualHash)
+
+    if (!user || !ok) return res.status(401).json({ message: UNAUTHORIZED_MSG })
 
     const token = jwt.sign(
       { id: user.id, username: user.username, name: user.name, role: user.role },
-      process.env.JWT_SECRET!,
-      { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
+      getJwtSecret(),
+      {
+        algorithm: 'HS256',
+        expiresIn: TOKEN_EXPIRES_IN as any,
+        issuer: process.env.JWT_ISSUER || 'rms-backend',
+        audience: process.env.JWT_AUDIENCE || 'rms-frontend',
+      }
     )
 
     res.json({
       token,
-      user: {
-        id: user.id,
-        username: user.username,
-        name: user.name,
-        role: user.role,
-      },
+      expiresIn: typeof TOKEN_EXPIRES_IN === 'string' ? TOKEN_EXPIRES_IN : undefined,
+      user: { id: user.id, username: user.username, name: user.name, role: user.role },
     })
-  } catch (error) {
-    res.status(500).json({ message: '登录失败' })
-  }
+  } catch (error) { next(error) }
 })
 
-router.get('/me', authMiddleware, (req: AuthRequest, res) => {
-  res.json(req.user)
+router.get('/me', authMiddleware, (req: AuthRequest, res, next) => {
+  try {
+    if (!req.user) return res.status(401).json({ message: '未授权访问' })
+    const { id, username, name, role } = req.user
+    res.json({ id, username, name, role })
+  } catch (e) { next(e) }
 })
 
 export default router
+export { BCRYPT_ROUNDS, TOKEN_EXPIRES_IN }

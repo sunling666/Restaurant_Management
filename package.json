@@ -1,7 +1,7 @@
 {
   "name": "restaurant-booking-system",
   "version": "1.0.0",
-  "description": "餐厅包间预定管理平台",
+  "description": "餐厅包间预订管理平台",
   "private": true,
   "scripts": {
     "install:all": "cd frontend && npm install && cd ../backend && npm install",
